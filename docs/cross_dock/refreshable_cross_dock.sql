@@ -2,7 +2,7 @@
 -- Permanent names: rmv_cross_dock (data table), rmv_cross_dock_view (refreshable MV).
 -- The rmv prefix distinguishes these objects from the existing incremental mv objects.
 -- Run each numbered stage separately and inspect its result before continuing.
--- Create this lookup before deploying the FAST reader that uses rmv_cross_dock.
+-- Create this lookup before deploying the cross-dock reader that uses rmv_cross_dock.
 -- Do not drop the old objects until that reader has been deployed and verified.
 
 -- 1. Confirm the server/database and preserve the old definitions outside this session.
@@ -95,15 +95,14 @@ FROM
 -- 7. Application deployment and validation are REQUIRED before cleanup:
 -- - Read rmv_cross_dock and join sup_list FINAL on supid = dif_id at query time.
 -- - Apply current list membership, shared brand normalization, cutoff and ranking rules.
--- - Use FINAL in admin2 and parser SLOW reads, including supplier metadata.
 -- - Choose latest date, then lowest price, then highest quantity within a supplier.
 --   Order the top three by price and supplier name (then supplier ID in admin2).
 -- - Preserve positive-stock filtering BEFORE selecting the newest qualifying day.
 --   Yesterday's positive offer remains eligible when today's separate daily row is zero.
 -- - Normalize uploaded brands/SKUs to the same uppercase convention as dif_step_1.
---   Match directly against the source b/a or snapshot brand/sku fields without case conversion.
+--   Match directly against snapshot brand/sku fields without case conversion.
 -- - Check refresh freshness and benchmark representative files after deploying the reader.
--- - Compare SLOW/FAST on an unchanged source; retain the old objects during validation.
+-- - Verify report results against expected offers; retain the old objects during validation.
 
 -- 8. ONLY AFTER the new reader is deployed and validated, remove the old trigger first.
 -- These commands stay commented out until the deployment and comparisons pass.

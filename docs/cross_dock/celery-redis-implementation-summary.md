@@ -170,11 +170,7 @@ Added tests for the Celery task and views:
 
 ## 5. Next Steps
 
-0. Create a Materialized View for the query in query_supplier_data
-   - This will allow us to query the data in a more efficient way
-   - The view will be used to display the data in the UI
-   - We will keep the original query as a backup in case the view doesn't work as expected
-   - We will query the view instead of the original query in the UI
+The report workflow is documented in [Cross-dock report](../plans/cross-dock-report.md).
 
 1. Implement proper progress tracking using Celery and Redis
    - Store progress percentage in Redis

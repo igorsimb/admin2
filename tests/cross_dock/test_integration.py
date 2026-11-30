@@ -22,15 +22,16 @@ class TestIntegration:
         "cross_dock.services.excel_service.normalize_brand_sku_pairs",
         side_effect=lambda pairs: [(b.upper(), a.upper()) for b, a in pairs],
     )
-    @mock.patch("cross_dock.services.excel_service.supplier_query_session")
-    def test_process_cross_dock_data_from_file(self, mock_session, mock_normalize):
+    @mock.patch("cross_dock.services.excel_service.query_cross_dock_offers")
+    def test_process_cross_dock_data_from_file(self, mock_query, mock_normalize):
         """Test processing cross-dock data from a file."""
-        mock_query_supplier_data = mock_session.return_value.__enter__.return_value
-        mock_query_supplier_data.return_value = pd.DataFrame(
+        mock_query.return_value = pd.DataFrame(
             {
                 "price": [100.50, 120.75, 90.25],
                 "quantity": [5, 10, 3],
                 "supplier_name": ["Supplier A", "Supplier B", "Supplier C"],
+                "brand": ["HYUNDAI/KIA/MOBIS"] * 3,
+                "sku": ["223112E100"] * 3,
             }
         )
 

@@ -36,9 +36,13 @@ def snapshot_client(monkeypatch):
     http_client = get_client(host="127.0.0.1", port=int(published.rsplit(":", 1)[1]), settings={"readonly": 1})
 
     class Client:
+        query_time = None
+
         def query(self, sql, parameters=None, external_data=None):
             sql = sql.replace("sup_stat.", database + ".").replace("dif.", database + ".")
             if sql.lstrip().upper().startswith(("SELECT", "WITH")):
+                if self.query_time is not None:
+                    sql = sql.replace("now()", f"toDateTime('{self.query_time}')")
                 return http_client.query(sql, parameters=parameters, external_data=external_data)
             sql, _ = bind_query(sql, parameters)
             result = subprocess.run(
@@ -90,10 +94,8 @@ def refresh(client):
 
 
 def assert_offers(brand, sku, expected):
-    slow = clickhouse_service.query_supplier_data(brand, sku, "Group")
-    fast = clickhouse_service.query_supplier_data_mv([(brand, sku), (brand, sku)], "Group")
-    assert list(slow.itertuples(index=False, name=None)) == expected
-    assert list(fast[clickhouse_service.OFFER_COLUMNS].itertuples(index=False, name=None)) == expected
+    offers = clickhouse_service.query_cross_dock_offers([(brand, sku), (brand, sku)], "Group")
+    assert list(offers[["price", "quantity", "supplier_name"]].itertuples(index=False, name=None)) == expected
 
 
 def test_replacements_stock_dates_current_metadata_and_price_ties(snapshot_client):
@@ -117,16 +119,13 @@ def test_replacements_stock_dates_current_metadata_and_price_ties(snapshot_clien
     assert_offers("MISSING", "001A", [])
 
 
-def test_fast_keeps_last_snapshot_until_refresh_then_reflects_replacements_and_deletes(snapshot_client):
+def test_report_keeps_last_snapshot_until_refresh_then_reflects_replacements_and_deletes(snapshot_client):
     client = snapshot_client
     client.query("INSERT INTO sup_stat.sup_list VALUES (1,'Supplier',['Group'])")
     client.query("INSERT INTO sup_stat.dif_step_1 VALUES (today(),1,'BOSCH','A',100,5)")
     refresh(client)
     client.query("INSERT INTO sup_stat.dif_step_1 VALUES (today(),1,'BOSCH','A',120,8)")
-    slow = clickhouse_service.query_supplier_data("BOSCH", "A", "Group")
-    fast = clickhouse_service.query_supplier_data_mv([("BOSCH", "A")], "Group")
-    assert slow.iloc[0]["price"] == 120
-    assert fast.iloc[0]["price"] == 100
+    assert_offers("BOSCH", "A", [(100, 5, "Supplier")])
     refresh(client)
     assert_offers("BOSCH", "A", [(120, 8, "Supplier")])
     client.query("SYSTEM START MERGES sup_stat.dif_step_1")
@@ -135,7 +134,7 @@ def test_fast_keeps_last_snapshot_until_refresh_then_reflects_replacements_and_d
     assert_offers("BOSCH", "A", [])
 
 
-def test_reports_match_for_aliases_duplicates_and_unicode(snapshot_client, settings, tmp_path):
+def test_report_preserves_aliases_duplicates_and_unicode(snapshot_client, settings, tmp_path):
     client = snapshot_client
     settings.MEDIA_ROOT = tmp_path
     client.query("INSERT INTO sup_stat.sup_list VALUES (1,'Supplier',['Group'])")
@@ -152,18 +151,14 @@ def test_reports_match_for_aliases_duplicates_and_unicode(snapshot_client, setti
         {"Бренд": "ямз", "Артикул": "236д1003009"},
         {"Бренд": "unknown", "Артикул": "missing"},
     ]
-    outputs = []
-    for use_mv in (False, True):
-        _, url = process_cross_dock_data(data, "Group", use_mv=use_mv)
-        outputs.append(list(load_workbook(tmp_path / "exports" / url.rsplit("/", 1)[-1]).active.values))
-    assert outputs[0] == outputs[1]
-    assert len(outputs[0]) == 6
-    assert [row[3:6] for row in outputs[0][1:]] == [
-        (100, 5, "Supplier"),
-        (100, 5, "Supplier"),
-        (100, 5, "Supplier"),
-        (50, 2, "Supplier"),
-        (None, None, None),
+    _, url = process_cross_dock_data(data, "Group")
+    rows = list(load_workbook(tmp_path / "exports" / url.rsplit("/", 1)[-1]).active.values)
+    assert rows[1:] == [
+        (" hyundai/kia |001a", " hyundai/kia ", "001a", 100, 5, "Supplier", None, None, None, None, None, None),
+        ("Hyundai/Kia/Mobis|001A", "Hyundai/Kia/Mobis", "001A", 100, 5, "Supplier", None, None, None, None, None, None),
+        (" hyundai/kia |001a", " hyundai/kia ", "001a", 100, 5, "Supplier", None, None, None, None, None, None),
+        ("ямз|236д1003009", "ямз", "236д1003009", 50, 2, "Supplier", None, None, None, None, None, None),
+        ("unknown|missing", "unknown", "missing", None, None, None, None, None, None, None, None, None),
     ]
 
 
@@ -189,9 +184,67 @@ def test_large_external_pair_list_works_with_default_query_limit(snapshot_client
             parameters={"pairs": pairs},
         )
 
-    result = clickhouse_service.query_supplier_data_mv(pairs + pairs[:2], "Group")
+    result = clickhouse_service.query_cross_dock_offers(pairs + pairs[:2], "Group")
 
     assert len(result) == len(pairs)
     offers = {(row.brand, row.sku): (row.price, row.quantity) for row in result.itertuples(index=False)}
     assert offers == {**{pair: (i + 1, 5) for i, pair in enumerate(pairs[:-1])}, special_pair: (123, 2)}
     assert_offers(*special_pair, [(123, 2, "Supplier")])
+
+
+def test_latest_qualifying_offer_uses_date_then_price_then_quantity(snapshot_client):
+    client = snapshot_client
+    client.query_time = "2026-11-30 12:00:00"
+    client.query("INSERT INTO sup_stat.sup_list VALUES (1,'Supplier',['Group'])")
+    # Direct snapshot rows keep same-day alternatives from being collapsed by source FINAL.
+    client.query("""INSERT INTO sup_stat.rmv_cross_dock VALUES
+        (1,'BOSCH','TIES',1,99,'2026-11-29',now()),
+        (1,'BOSCH','TIES',110,20,'2026-11-30',now()),
+        (1,'BOSCH','TIES',100,5,'2026-11-30',now()),
+        (1,'BOSCH','TIES',100,8,'2026-11-30',now()),
+        (1,'BOSCH','STOCK',80,4,'2026-11-29',now()),
+        (1,'BOSCH','STOCK',1,0,'2026-11-30',now()),
+        (1,'BOSCH','STOCK',2,-1,'2026-11-30',now())""")
+
+    assert_offers("BOSCH", "TIES", [(100, 8, "Supplier")])
+    assert_offers("BOSCH", "STOCK", [(80, 4, "Supplier")])
+
+
+def test_top_three_use_price_name_and_supplier_id_without_merging_equal_names(snapshot_client):
+    client = snapshot_client
+    client.query_time = "2026-11-30 12:00:00"
+    client.query("""INSERT INTO sup_stat.sup_list VALUES
+        (10,'Same',['Group']),(20,'Same',['Group']),(30,'Alpha',['Group']),
+        (40,'Zeta',['Group']),(50,'Excluded',['Other'])""")
+    client.query("""INSERT INTO sup_stat.rmv_cross_dock VALUES
+        (20,'BOSCH','A',100,20,'2026-11-30',now()),
+        (10,'BOSCH','A',100,10,'2026-11-30',now()),
+        (30,'BOSCH','A',100,30,'2026-11-30',now()),
+        (40,'BOSCH','A',100,40,'2026-11-30',now()),
+        (50,'BOSCH','A',1,50,'2026-11-30',now()),
+        (99,'BOSCH','A',1,99,'2026-11-30',now()),
+        (10,'BOSCH','B',100,10,'2026-11-30',now()),
+        (30,'BOSCH','B',110,30,'2026-11-30',now())""")
+
+    offers = clickhouse_service.query_cross_dock_offers([("BOSCH", "B"), ("BOSCH", "A")], "Group")
+    assert list(offers.itertuples(index=False, name=None)) == [
+        (100, 30, "Alpha", "BOSCH", "A"),
+        (100, 10, "Same", "BOSCH", "A"),
+        (100, 20, "Same", "BOSCH", "A"),
+        (100, 10, "Same", "BOSCH", "B"),
+        (110, 30, "Alpha", "BOSCH", "B"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("query_time", "expected"),
+    [("2026-11-30 00:00:00", [(100, 5, "Supplier")]), ("2026-11-30 00:00:01", [])],
+)
+def test_date_cutoff_uses_exact_two_day_interval_including_the_boundary(snapshot_client, query_time, expected):
+    client = snapshot_client
+    client.query_time = query_time
+    client.query("INSERT INTO sup_stat.sup_list VALUES (1,'Supplier',['Group'])")
+    client.query("""INSERT INTO sup_stat.rmv_cross_dock VALUES
+        (1,'BOSCH','A',100,5,'2026-11-28',now())""")
+
+    assert_offers("BOSCH", "A", expected)
