@@ -1,8 +1,4 @@
-"""
-Celery tasks for cross-dock functionality.
-
-This module contains Celery tasks for processing cross-dock data asynchronously.
-"""
+"""Generate cross-dock reports in the background and record their outcome."""
 
 import logging
 import os
@@ -17,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 
 @shared_task(bind=True)
-def process_file_task(self, file_path, supplier_list, task_id, use_mv=False):
+def process_file_task(self, file_path, supplier_list, task_id):
     """
     Process the uploaded file in the background.
 
@@ -25,7 +21,6 @@ def process_file_task(self, file_path, supplier_list, task_id, use_mv=False):
         file_path: Path to the uploaded file
         supplier_list: Selected supplier list
         task_id: UUID of the CrossDockTask record
-        use_mv: Whether to use the MV-based query (default: False)
     """
     try:
         # Get the task record
@@ -35,7 +30,7 @@ def process_file_task(self, file_path, supplier_list, task_id, use_mv=False):
         task.mark_as_running()
 
         # Process the file
-        output_file_path = process_cross_dock_data_from_file(file_path, supplier_list, use_mv=use_mv)
+        output_file_path = process_cross_dock_data_from_file(file_path, supplier_list)
         output_filename = os.path.basename(output_file_path)
         output_url = f"{settings.MEDIA_URL}exports/{output_filename}"
 

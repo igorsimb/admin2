@@ -100,16 +100,9 @@
                 
             </div>
 
-            <!-- Hidden input for use_mv -->
-            <input type="hidden" id="use_mv" name="use_mv" value="0" />
-
-            <!-- Supplier Query Buttons (Step 2: backend integration) -->
-            <div class="flex flex-col md:flex-row gap-4 mb-6">
-                <button type="button" id="legacy-query-btn" class="btn btn-outline">
-                    Legacy Supplier Query
-                </button>
-                <button type="button" id="mv-query-btn" class="btn btn-success text-white">
-                    Fast Supplier Query (MV)
+            <div class="mb-6">
+                <button type="submit" formnovalidate class="btn btn-success text-white">
+                    Сформировать отчёт
                 </button>
             </div>
         </form>
@@ -197,16 +190,6 @@
             fileInput.dispatchEvent(new Event('change'));
         }
     }
-
-    // Supplier Query Buttons (Step 2: backend integration)
-    document.getElementById('legacy-query-btn').addEventListener('click', function() {
-        document.getElementById('use_mv').value = '0';
-        this.form.submit();
-    });
-    document.getElementById('mv-query-btn').addEventListener('click', function() {
-        document.getElementById('use_mv').value = '1';
-        this.form.submit();
-    });
 
 </script>
 

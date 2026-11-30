@@ -62,7 +62,13 @@ def test_process_file_task_success(sample_excel_file, task_record):
 
         # Assertions
         assert result["status"] == "success"
-        assert "output_url" in result
+        assert result == {
+            "status": "success",
+            "task_id": str(task_record.id),
+            "output_url": f"{settings.MEDIA_URL}exports/{os.path.basename(output_path)}",
+        }
+        mock_process.assert_called_once_with(sample_excel_file, "ОПТ-2")
+        assert not os.path.exists(sample_excel_file)
 
         # Check that the task was updated
         task_record.refresh_from_db()
@@ -87,3 +93,5 @@ def test_process_file_task_failure(sample_excel_file, task_record):
         task_record.refresh_from_db()
         assert task_record.status == "FAILURE"
         assert "Test error" in task_record.error_message
+        assert not task_record.result_url
+        assert not os.path.exists(sample_excel_file)

@@ -5,6 +5,7 @@ This module contains tests for the cross-dock views that use Celery for asynchro
 """
 
 import json
+import re
 from io import BytesIO
 from types import SimpleNamespace
 from unittest import mock
@@ -72,15 +73,12 @@ def test_process_file_view_with_celery(client, authenticated_user, excel_file):
         kwargs = mock_delay.call_args.kwargs
         assert kwargs["supplier_list"] == "ОПТ-2"
         assert kwargs["task_id"] == str(task.id)
-        assert "file_path" in kwargs
+        assert set(kwargs) == {"file_path", "supplier_list", "task_id"}
 
 
-@pytest.mark.parametrize(
-    ("use_mv", "failure_stage"),
-    [(mode, stage) for mode in ("0", "1") for stage in ("normalization", "connection", "suppliers", "offers")],
-)
+@pytest.mark.parametrize("failure_stage", ["normalization", "connection", "suppliers", "offers"])
 def test_clickhouse_failure_remains_visible_in_task_list(
-    client, authenticated_user, excel_file, settings, tmp_path, use_mv, failure_stage
+    client, authenticated_user, excel_file, settings, tmp_path, failure_stage
 ):
     settings.MEDIA_ROOT = tmp_path
     mock_http = mock.create_autospec(HttpClient, instance=True, spec_set=True)
@@ -101,7 +99,7 @@ def test_clickhouse_failure_remains_visible_in_task_list(
                 [error] if failure_stage == "suppliers" else [SimpleNamespace(result_rows=[(1,)]), error]
             )
         response = client.post(
-            reverse("cross_dock:process_file"), {"file_upload": excel_file, "supplier_list": "ОПТ-2", "use_mv": use_mv}
+            reverse("cross_dock:process_file"), {"file_upload": excel_file, "supplier_list": "ОПТ-2"}
         )
 
     assert response.status_code == 302
@@ -114,8 +112,7 @@ def test_clickhouse_failure_remains_visible_in_task_list(
     assert task in listing.context["tasks"]
 
 
-@pytest.mark.parametrize("use_mv", [False, True])
-def test_upload_queries_and_exports_numeric_article(client, authenticated_user, excel_file, settings, tmp_path, use_mv):
+def test_upload_queries_and_exports_numeric_article(client, authenticated_user, excel_file, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     mock_http = mock.create_autospec(HttpClient, instance=True, spec_set=True)
     mock_http.query.side_effect = [
@@ -131,7 +128,7 @@ def test_upload_queries_and_exports_numeric_article(client, authenticated_user, 
         mock_get.return_value.__enter__.return_value = mock_http
         response = client.post(
             reverse("cross_dock:process_file"),
-            {"file_upload": excel_file, "supplier_list": "ОПТ-2", "use_mv": "1" if use_mv else "0"},
+            {"file_upload": excel_file, "supplier_list": "ОПТ-2"},
         )
 
     assert response.status_code == 302
@@ -199,3 +196,16 @@ def test_task_detail_view_add_comment(client, authenticated_user):
     comment = task.comments.first()
     assert comment.text == "Test comment"
     assert comment.user == authenticated_user
+
+
+def test_upload_form_has_one_report_action_and_preserves_supplier_default(client, authenticated_user):
+    response = client.get(reverse("cross_dock:create_task"))
+    assert response.status_code == 200
+    content = response.content.decode("utf-8")
+    form = re.search(r'<form[^>]*enctype="multipart/form-data".*?</form>', content, re.DOTALL).group()
+    assert set(re.findall(r'name="([^"]+)"', form)) == {"csrfmiddlewaretoken", "file_upload", "supplier_list"}
+    assert form.count("<button") == 1
+    assert 'type="submit" formnovalidate' in form
+    assert "Сформировать отчёт" in form
+    assert '<option value="ОПТ-2" selected>' in form
+    assert '<option value="Группа для проценки ТРЕШКА">' in form
