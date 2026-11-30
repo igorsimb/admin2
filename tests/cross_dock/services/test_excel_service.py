@@ -3,6 +3,7 @@
 import json
 from types import SimpleNamespace
 from unittest import mock
+from urllib.parse import unquote
 
 import pandas as pd
 import pytest
@@ -209,4 +210,16 @@ def test_file_input_preserves_leading_zeros_and_literal_na(tmp_path):
             {"Бренд": "BOSCH", "Артикул": "1E3354697011"},
         ],
         "ОПТ-2",
+        input_filename="input.xlsx",
     )
+
+
+def test_reports_with_the_same_input_name_receive_separate_suffixes(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+    with mock.patch("cross_dock.services.excel_service.secrets.choice", side_effect="a7k2mz8b3n"):
+        _, first_url = process_cross_dock_data([], "ОПТ-2", input_filename="cross-doc_27.11.2026.xlsx")
+        _, second_url = process_cross_dock_data([], "ОПТ-2", input_filename="cross-doc_27.11.2026.xlsx")
+
+    assert unquote(first_url.rsplit("/", 1)[-1]) == "cross-doc_27.11.2026_a7k2m.xlsx"
+    assert unquote(second_url.rsplit("/", 1)[-1]) == "cross-doc_27.11.2026_z8b3n.xlsx"
+    assert len(list((tmp_path / "exports").glob("*.xlsx"))) == 2

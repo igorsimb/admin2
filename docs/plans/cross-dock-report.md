@@ -39,8 +39,8 @@ the application does not currently restrict cross-dock records to their creator.
 ```python
 query_cross_dock_offers(brand_sku_pairs, supplier_list, days_lookback=2) -> pd.DataFrame
 normalize_brand_sku_pairs(pairs) -> list[tuple[str, str]]
-process_cross_dock_data(data, supplier_list) -> tuple[str, str]
-process_cross_dock_data_from_file(input_file_path, supplier_list) -> str
+process_cross_dock_data(data, supplier_list, input_filename="cross_dock.xlsx") -> tuple[str, str]
+process_cross_dock_data_from_file(input_file_path, supplier_list, input_filename=None) -> str
 process_file_task(self, file_path, supplier_list, task_id)
 ```
 
@@ -102,7 +102,11 @@ The workbook has one default sheet and these 12 columns:
 | 10-12 | `Лучшая цена 3`, `Количество 3`, `Название поставщика 3` |
 
 Prices are numeric, quantities are integers when present, and supplier names are strings. Unfilled offer slots
-are blank cells. An empty input produces headers only. Report names use `cross_dock_<uuid>.xlsx`;
+are blank cells. An empty input produces headers only. Report names use `<input_stem>_<5 random characters>.xlsx`,
+with lowercase Latin letters and digits, for example `cross-doc_27.11.2026_a7k2m.xlsx`.
+The worker takes the original upload name from `CrossDockTask.filename`, not the temporary upload path.
+Direct file-service calls default to the input path basename; in-memory calls default to `cross_dock`.
+Download URLs encode special characters while the filename on disk retains the original stem;
 the in-memory service returns `("100%", file_url)`, and the file service returns the local output path.
 
 ## Large uploads

@@ -2,6 +2,7 @@
 
 import logging
 import os
+from urllib.parse import quote
 
 from celery import shared_task
 from django.conf import settings
@@ -30,9 +31,9 @@ def process_file_task(self, file_path, supplier_list, task_id):
         task.mark_as_running()
 
         # Process the file
-        output_file_path = process_cross_dock_data_from_file(file_path, supplier_list)
+        output_file_path = process_cross_dock_data_from_file(file_path, supplier_list, input_filename=task.filename)
         output_filename = os.path.basename(output_file_path)
-        output_url = f"{settings.MEDIA_URL}exports/{output_filename}"
+        output_url = f"{settings.MEDIA_URL}exports/{quote(output_filename)}"
 
         # Mark as success
         task.mark_as_success(output_url)

@@ -9,6 +9,7 @@ import re
 from io import BytesIO
 from types import SimpleNamespace
 from unittest import mock
+from urllib.parse import quote
 
 import pytest
 from clickhouse_connect.driver.httpclient import HttpClient
@@ -112,8 +113,12 @@ def test_clickhouse_failure_remains_visible_in_task_list(
     assert task in listing.context["tasks"]
 
 
-def test_upload_queries_and_exports_numeric_article(client, authenticated_user, excel_file, settings, tmp_path):
+@pytest.mark.parametrize("input_filename", ["cross-doc_27.11.2026.xlsx", "Прайс #1 27.11.2026.XLS"])
+def test_upload_queries_and_exports_numeric_article(
+    client, authenticated_user, excel_file, settings, tmp_path, input_filename
+):
     settings.MEDIA_ROOT = tmp_path
+    excel_file.name = input_filename
     mock_http = mock.create_autospec(HttpClient, instance=True, spec_set=True)
     mock_http.query.side_effect = [
         SimpleNamespace(result_rows=[]),
@@ -138,7 +143,12 @@ def test_upload_queries_and_exports_numeric_article(client, authenticated_user, 
     assert json.loads(external.files[0].data) == ["BOSCH", "12345"]
     from openpyxl import load_workbook
 
-    workbook = load_workbook(next((tmp_path / "exports").glob("*.xlsx")))
+    output = next((tmp_path / "exports").glob("*.xlsx"))
+    expected_stem = input_filename.rsplit(".", 1)[0]
+    assert re.fullmatch(re.escape(expected_stem) + r"_[a-z0-9]{5}\.xlsx", output.name)
+    assert task.filename == input_filename
+    assert task.result_url == f"{settings.MEDIA_URL}exports/{quote(output.name)}"
+    workbook = load_workbook(output)
     expected_article = "12345"
     assert list(workbook.active.values)[1][:6] == ("BOSCH|12345", "BOSCH", expected_article, 123.5, 4, "Supplier A")
 

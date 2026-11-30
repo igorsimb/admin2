@@ -6,7 +6,9 @@ successful report. Offers are fetched together before the original rows are writ
 
 import logging
 import os
-import uuid
+import secrets
+import string
+from urllib.parse import quote, unquote
 
 import pandas as pd
 from django.conf import settings
@@ -18,13 +20,16 @@ from cross_dock.services.normalization import normalize_brand_sku_pairs
 logger = logging.getLogger(__name__)
 
 
-def process_cross_dock_data(data: list[dict[str, str]], supplier_list: str) -> tuple[str, str]:
+def process_cross_dock_data(
+    data: list[dict[str, str]], supplier_list: str, input_filename: str = "cross_dock.xlsx"
+) -> tuple[str, str]:
     """
     Process cross-dock data and generate Excel file.
 
     Args:
         data: List of dictionaries containing brand and article information
         supplier_list: Supplier list to query (e.g., 'Группа для проценки ТРЕШКА', 'ОПТ-2')
+        input_filename: Original filename used as the output name prefix
 
     Returns:
         tuple: (progress percentage, file URL)
@@ -87,9 +92,13 @@ def process_cross_dock_data(data: list[dict[str, str]], supplier_list: str) -> t
             logger.exception("Error processing cross-dock row %s", row_num)
             raise
 
-    file_name = f"cross_dock_{uuid.uuid4()}.xlsx"
+    input_basename = input_filename.replace("\\", "/").rsplit("/", 1)[-1]
+    input_stem = os.path.splitext(input_basename)[0]
+    suffix = "".join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(5))
+    file_name = f"{input_stem}_{suffix}.xlsx"
     logger.info(f"Saving workbook as {file_name}")
     file_url = save_workbook(wb, file_name)
+    file_url = f"{file_url.rsplit('/', 1)[0]}/{quote(file_name)}"
     logger.info(f"Workbook saved successfully, URL: {file_url}")
 
     progress = "100%"
@@ -97,13 +106,16 @@ def process_cross_dock_data(data: list[dict[str, str]], supplier_list: str) -> t
     return progress, file_url
 
 
-def process_cross_dock_data_from_file(input_file_path: str, supplier_list: str) -> str:
+def process_cross_dock_data_from_file(
+    input_file_path: str, supplier_list: str, input_filename: str | None = None
+) -> str:
     """
     Process cross-dock data from an Excel file and generate a new Excel file.
 
     Args:
         input_file_path: Path to the input Excel file
         supplier_list: Supplier list to query (e.g., 'Группа для проценки ТРЕШКА', 'ОПТ-2')
+        input_filename: Original upload name, or the input path basename when omitted
 
     Returns:
         str: Path to the generated output file
@@ -166,11 +178,13 @@ def process_cross_dock_data_from_file(input_file_path: str, supplier_list: str) 
 
     # Process the data
     logger.info(f"Starting to process data with supplier list: {supplier_list}")
-    _, file_url = process_cross_dock_data(data, supplier_list)
+    _, file_url = process_cross_dock_data(
+        data, supplier_list, input_filename=input_filename or os.path.basename(input_file_path)
+    )
     logger.info(f"Data processed successfully, file URL: {file_url}")
 
     # Extract filename from URL (handle both forward and backslashes)
-    file_name = file_url.replace("\\", "/").split("/")[-1]
+    file_name = unquote(file_url.replace("\\", "/").split("/")[-1])
     output_file_path = os.path.join(settings.MEDIA_ROOT, "exports", file_name)
     logger.info(f"Output file path: {output_file_path}")
 

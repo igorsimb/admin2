@@ -67,7 +67,7 @@ def test_process_file_task_success(sample_excel_file, task_record):
             "task_id": str(task_record.id),
             "output_url": f"{settings.MEDIA_URL}exports/{os.path.basename(output_path)}",
         }
-        mock_process.assert_called_once_with(sample_excel_file, "ОПТ-2")
+        mock_process.assert_called_once_with(sample_excel_file, "ОПТ-2", input_filename="test.xlsx")
         assert not os.path.exists(sample_excel_file)
 
         # Check that the task was updated
