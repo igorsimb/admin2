@@ -4,11 +4,14 @@ import logging
 import os
 import uuid
 
+from datastar_py.django import DatastarResponse, ServerSentEventGenerator
 from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.urls import reverse
+from django.views.decorators.http import require_GET
 from django.views.generic import ListView
 
 from cross_dock.models import CrossDockTask, TaskComment
@@ -33,6 +36,14 @@ class CrossDockTaskListView(ListView):
     context_object_name = "tasks"
     paginate_by = 10
     ordering = ["-created_at"]
+
+
+@require_GET
+def task_status(request, task_id):
+    """Refresh one visible task row without navigating away from the list."""
+    task = get_object_or_404(CrossDockTask.objects.select_related("user__profile"), id=task_id)
+    html = render_to_string("cross_dock/task_row.html", {"task": task})
+    return DatastarResponse(ServerSentEventGenerator.patch_elements(html))
 
 
 def task_detail(request, task_id):

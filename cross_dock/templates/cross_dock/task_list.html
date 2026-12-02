@@ -1,6 +1,8 @@
 {% extends "core/layouts/blank.html" %}
 {% block title %}Cross Dock Tasks{% endblock %}
 {% block content %}
+<script type="module"
+        src="https://cdn.jsdelivr.net/gh/starfederation/datastar@v1.0.2/bundles/datastar.js"></script>
 
 <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
 <!-- Breadcrumbs -->
@@ -43,132 +45,7 @@
                     </thead>
                     <tbody>
                         {% for task in tasks %}
-                        <tr class="hover:bg-base-300">
-                   <td 
-                        class="whitespace-nowrap font-medium relative"
-                        style="cursor:copy"
-                        title="{{ task.id }}"
-                        x-data="{ copied: false }"
-                        x-on:click="
-                            const textToCopy = '{{ task.id }}';
-                            if (navigator.clipboard) {
-                                navigator.clipboard.writeText(textToCopy).then(() => {
-                                    copied = true;
-                                    setTimeout(() => copied = false, 1500);
-                                }).catch(() => {
-                                    // Fallback for when clipboard API fails
-                                    copyToClipboardFallback(textToCopy);
-                                    copied = true;
-                                    setTimeout(() => copied = false, 1500);
-                                });
-                            } else {
-                                // Fallback for older browsers
-                                copyToClipboardFallback(textToCopy);
-                                copied = true;
-                                setTimeout(() => copied = false, 1500);
-                            }"
-                    >
-                            {{ task.id|truncatechars:8 }}
-                        <span
-                            x-show="copied"
-                            x-cloak
-                            x-transition
-                            class="absolute top-1 ml-2 badge badge-soft badge-success badge-sm"
-                        >
-                            <svg class="size-[1em]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="currentColor" stroke-linejoin="miter" stroke-linecap="butt"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-linecap="square" stroke-miterlimit="10" stroke-width="2"></circle><polyline points="7 13 10 16 17 8" fill="none" stroke="currentColor" stroke-linecap="square" stroke-miterlimit="10" stroke-width="2"></polyline></g></svg>
-                            Скопировано!
-                        </span>
-                    </td>
-                    <td class="break-words max-w-[150px]">{{ task.filename }}</td>
-                    <td class="break-words max-w-[150px]">{{ task.supplier_group }}</td>
-                            <td>
-                                <a href="{% url 'profile' task.user.username%}" class="link link-hover link-primary">
-                                    {{ task.user.profile.name }}
-                                </a>
-                            </td>
-                    <td>
-                        {% if task.status == "SUCCESS" %}
-                            <span class="badge badge-success gap-1">
-                                <svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                                </svg>
-                                Success
-                            </span>
-                        {% elif task.status == "RUNNING" %}
-                            <span class="badge badge-info gap-1">
-                                <svg class="h-3 w-3 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                </svg>
-                                Running
-                            </span>
-                        {% elif task.status == "PENDING" %}
-                            <span class="badge badge-warning gap-1">
-                                <svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                </svg>
-                                Pending
-                            </span>
-                        {% else %}
-                            <span class="badge badge-error gap-1">
-                                <svg class="h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                                Failed
-                            </span>
-                        {% endif %}
-                    </td>
-                    <td>
-                        <div class="w-full bg-base-200 rounded-full h-2.5">
-                            {% if task.status == "SUCCESS" %}
-                                <div class="bg-success h-2.5 rounded-full" style="width: 100%"></div>
-                            {% elif task.status == "RUNNING" %}
-                                <div class="bg-info h-2.5 rounded-full" style="width: 50%"></div>
-                            {% elif task.status == "PENDING" %}
-                                <div class="bg-warning h-2.5 rounded-full" style="width: 10%"></div>
-                            {% else %}
-                                <div class="bg-error h-2.5 rounded-full" style="width: 100%"></div>
-                            {% endif %}
-                        </div>
-                    </td>
-                    <td>
-                        {% if task.status == "SUCCESS" and task.result_url %}
-                            <a href="{{ task.result_url }}" class="btn btn-outline btn-success btn-sm gap-1">
-                                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                                </svg>
-                                Download
-                            </a>
-                        {% else %}
-                            <span class="text-gray-400">-</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ task.created_at|date:"d.m.Y H:i" }}</td>
-                    <td>{{ task.execution_time }}</td>
-                    <td>
-                        <div class="dropdown dropdown-end">
-                            <div tabindex="0" role="button" class="btn btn-sm btn-ghost">
-                                <span class="text-sm">Действия</span>
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </div>
-                            <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-36">
-                                <li><a onclick="handleTaskAction('delete', '{{ task.id }}')" class="text-error">Удалить</a></li>
-                                {% if task.status == "RUNNING" %}
-                                    <li><a onclick="handleTaskAction('stop', '{{ task.id }}')" class="text-warning">Остановить</a></li>
-                                {% endif %}
-                                {% if task.status == "FAILURE" %}
-                                    <li><a onclick="handleTaskAction('restart', '{{ task.id }}')" class="text-success">Перезапустить</a></li>
-                                {% endif %}
-                            </ul>
-                        </div>
-                    </td>
-                    <td class="text-center">
-                        <a href="{% url 'cross_dock:task_detail' task.id %}" class="btn btn-ghost btn-sm">
-                            Подробности
-                        </a>
-                    </td>
-                </tr>
+                        {% include "cross_dock/task_row.html" %}
                 {% empty %}
                 <tr>
                     <td colspan="11" class="text-center py-4">
@@ -242,27 +119,6 @@
         // For now, just show an alert that this functionality will be implemented in the future
         alert('Функциональность "' + action + '" будет реализована в будущих обновлениях.');
 
-        // In the future, this would make an AJAX call to the server to perform the action
-        // Example:
-        // fetch(`/cross_dock/tasks/${taskId}/${action}/`, {
-        //     method: 'POST',
-        //     headers: {
-        //         'X-CSRFToken': getCookie('csrftoken'),
-        //         'Content-Type': 'application/json'
-        //     }
-        // })
-        // .then(response => response.json())
-        // .then(data => {
-        //     if (data.success) {
-        //         // Refresh the page or update the UI
-        //         window.location.reload();
-        //     } else {
-        //         alert('Error: ' + data.error);
-        //     }
-        // })
-        // .catch(error => {
-        //     alert('Error: ' + error);
-        // });
     }
 </script>
 
@@ -300,21 +156,4 @@
     }
 </script>
 
-<!-- Auto-refresh script for pending and running tasks -->
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Check if there are any pending or running tasks
-        const pendingTasks = document.querySelectorAll('span.badge-warning');
-        const runningTasks = document.querySelectorAll('span.badge-info');
-
-        // If there are pending or running tasks, set up auto-refresh
-        if (pendingTasks.length > 0 || runningTasks.length > 0) {
-            console.log('Auto-refreshing page due to pending or running tasks');
-            // Refresh the page every 5 seconds
-            setTimeout(function() {
-                window.location.reload();
-            }, 5000);
-        }
-    });
-</script>
 {% endblock content %}

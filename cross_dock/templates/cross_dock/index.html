@@ -24,7 +24,8 @@
     </div>
 
     <div class="card bg-base-100 shadow-xl p-6">
-        <form method="post" enctype="multipart/form-data" action="{% url 'cross_dock:process_file' %}">
+        <form id="report-form" method="post" enctype="multipart/form-data"
+              action="{% url 'cross_dock:process_file' %}">
             {% csrf_token %}
 
             <!-- Supplier List Selection -->
@@ -101,8 +102,12 @@
             </div>
 
             <div class="mb-6">
-                <button type="submit" formnovalidate class="btn btn-success text-white">
-                    Сформировать отчёт
+                <button id="report-submit" type="submit" formnovalidate class="btn btn-success text-white"
+                        aria-busy="false">
+                    <span id="report-spinner" class="hidden" aria-hidden="true">
+                        <span class="loading loading-spinner loading-xs"></span>
+                    </span>
+                    <span id="report-submit-label">Сформировать отчёт</span>
                 </button>
             </div>
         </form>
@@ -112,6 +117,31 @@
 </div>
 
 <script>
+    const reportForm = document.getElementById('report-form');
+    const reportSubmit = document.getElementById('report-submit');
+    const reportSpinner = document.getElementById('report-spinner');
+    const reportSubmitLabel = document.getElementById('report-submit-label');
+
+    function setReportSubmitting(submitting) {
+        reportSubmit.disabled = submitting;
+        reportSubmit.setAttribute('aria-busy', String(submitting));
+        reportSpinner.classList.toggle('hidden', !submitting);
+        reportSubmitLabel.textContent = submitting ? 'Отправка…' : 'Сформировать отчёт';
+    }
+
+    reportForm.addEventListener('submit', function(event) {
+        if (reportSubmit.disabled) {
+            event.preventDefault();
+            return;
+        }
+        setReportSubmitting(true);
+    });
+
+    // Restore the button when the browser returns to this form from its page cache.
+    window.addEventListener('pageshow', function() {
+        setReportSubmitting(false);
+    });
+
     // Get references to elements
     const dropArea = document.querySelector('.border-dashed');
     const fileInput = document.getElementById('file_upload');

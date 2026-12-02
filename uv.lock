@@ -15,6 +15,7 @@ dependencies = [
     { name = "celery" },
     { name = "clickhouse-connect" },
     { name = "clickhouse-driver", extra = ["numpy"] },
+    { name = "datastar-py" },
     { name = "django" },
     { name = "django-allauth" },
     { name = "django-celery-beat" },
@@ -56,6 +57,7 @@ requires-dist = [
     { name = "celery", specifier = ">=5.6.3" },
     { name = "clickhouse-connect", specifier = ">=1.11.0" },
     { name = "clickhouse-driver", extras = ["numpy"], specifier = ">=0.2.11" },
+    { name = "datastar-py", specifier = "==0.8.0" },
     { name = "django", specifier = ">=6.0.9" },
     { name = "django-allauth", specifier = ">=65.21.1" },
     { name = "django-celery-beat", specifier = ">=2.9.0" },
@@ -303,6 +305,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/02/83/70bd410dc6965e33a5460b7da84cf0c5a7330a68d6d5d4c3dfdb72ca117e/cron_descriptor-1.4.5.tar.gz", hash = "sha256:f51ce4ffc1d1f2816939add8524f206c376a42c87a5fca3091ce26725b3b1bca", size = 30666, upload-time = "2024-08-24T18:16:48.654Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/20/2cfe598ead23a715a00beb716477cfddd3e5948cf203c372d02221e5b0c6/cron_descriptor-1.4.5-py3-none-any.whl", hash = "sha256:736b3ae9d1a99bc3dbfc5b55b5e6e7c12031e7ba5de716625772f8b02dcd6013", size = 50370, upload-time = "2024-08-24T18:16:46.783Z" },
+]
+
+[[package]]
+name = "datastar-py"
+version = "0.8.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e9/e3/28f8b1ba914302378fdec7050a11ca69e937f000ba16b9c9f8aaf8f8667e/datastar_py-0.8.0.tar.gz", hash = "sha256:a6893608da32378ae22640c115c80e50b2e905db1a2adca840d1ee6b1009b308", size = 137445, upload-time = "2025-12-19T19:43:53.802Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/92/9c/2d805013718a5e90e1574e54b5eef6e64955c7c0f319d1ef9fc4dcdd6a79/datastar_py-0.8.0-py3-none-any.whl", hash = "sha256:637b557d163ad31d1b1c8ecf13c02ae33cd5134ec3f606ed38d0cefcac675d54", size = 19023, upload-time = "2025-12-19T19:43:52.626Z" },
 ]
 
 [[package]]
