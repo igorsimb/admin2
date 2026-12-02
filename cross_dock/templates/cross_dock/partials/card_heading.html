@@ -1,0 +1,16 @@
+<div class="cross-dock-heading flex items-center gap-4">
+    <div class="p-3 rounded-xl bg-primary/10 text-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24"
+             stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+    </div>
+    {% if detail %}
+        <h1 class="card-title text-lg text-base-content">Cross-dock</h1>
+    {% else %}
+        <a href="{% url 'cross_dock:create_task' %}" class="text-current no-underline hover:no-underline">
+            <h2 class="card-title text-lg text-base-content">Cross-dock</h2>
+        </a>
+    {% endif %}
+</div>

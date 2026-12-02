@@ -1,116 +1,124 @@
 {% extends "core/layouts/blank.html" %}
 {% load static %}
-{% block title %}Cross Dock{% endblock %}
+{% block title %}Cross-dock - Создать отчёт{% endblock %}
+{% block extra_head %}
+    <link rel="stylesheet" href="{% static 'css/report-card-transitions.css' %}">
+{% endblock %}
 {% block content %}
 
-<div class="max-w-4xl mx-auto p-8">
+<div class="max-w-4xl mx-auto p-4 md:p-8">
     <!-- Breadcrumbs -->
     <div class="text-sm breadcrumbs mb-6">
         <ul>
-            <li><a href="{% url 'index' %}" class="text-primary">Home</a></li>
-            <li class="text-gray-500">Create task</li>
+            <li><a href="{% url 'index' %}" class="text-primary">Главная</a></li>
+            <li class="text-base-content/60">Создать отчёт</li>
         </ul>
     </div>
     
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold">Cross Dock Create Task</h1>
-        <a href="{% url 'cross_dock:task_list' %}" class="btn btn-primary">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="h-5 w-5">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-</svg>
-
-            View Tasks
-        </a>
-    </div>
-
-    <div class="card bg-base-100 shadow-xl p-6">
-        <form id="report-form" method="post" enctype="multipart/form-data"
-              action="{% url 'cross_dock:process_file' %}">
-            {% csrf_token %}
-
-            <!-- Supplier List Selection -->
-            <div class="form-control w-full max-w-full mb-10">
-                <label for="supplier_list" class="label">
-                    <span class="label-text">Supplier Group</span>
-                </label>
-                <select id="supplier_list" name="supplier_list" class="select select-bordered w-full">
-                    {% for list in supplier_lists %}
-                        <option value="{{ list }}"{% if list == "ОПТ-2" %} selected{% endif %}>{{ list }}</option>
-                    {% endfor %}
-                </select>
+    <div class="cross-dock-card card bg-base-100 shadow-md border border-base-300">
+        <div class="card-body p-4 md:p-6">
+            <div class="flex flex-wrap justify-between items-center gap-4">
+                {% include "cross_dock/partials/card_heading.html" with detail=True %}
+                <a href="{% url 'cross_dock:task_list' %}" class="btn btn-ghost btn-sm text-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                         stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                    </svg>
+                    Список задач
+                </a>
             </div>
+            <div class="divider my-2"></div>
+            <form id="report-form" method="post" enctype="multipart/form-data"
+                  action="{% url 'cross_dock:process_file' %}">
+                {% csrf_token %}
 
-            <!-- File Upload -->
-            <div class="form-control w-full max-w-full mb-6">
-                <label class="label mb-2">
-                    <span class="label-text">Upload Excel File</span>
-                </label>
-                <div class="flex items-center justify-center w-full">
-                    <label for="file_upload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-base-200 hover:bg-base-300 transition-colors">
-                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                            <svg class="w-8 h-8 mb-4 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
-                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
-                            </svg>
-                            <p class="mb-2 text-sm text-gray-500"><span class="font-semibold">Click to upload</span> or drag and drop</p>
-                            <p class="text-xs text-gray-500">Excel files only</p>
-                        </div>
-                        <input id="file_upload" name="file_upload" type="file" class="hidden" accept=".xlsx, .xls" required />
+                <!-- Supplier List Selection -->
+                <div class="form-control w-full max-w-full mb-10">
+                    <label for="supplier_list" class="label">
+                        <span class="label-text">Группа поставщиков</span>
                     </label>
+                    <select id="supplier_list" name="supplier_list" class="select select-bordered w-full">
+                        {% for list in supplier_lists %}
+                            <option value="{{ list }}"{% if list == "ОПТ-2" %} selected{% endif %}>{{ list }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-                <!-- File name display with better visibility -->
-                <div id="file-name" class="mt-3">
-                    <div id="file-name-content" class="hidden">
-                        <div class="flex items-center p-3 bg-success/10 rounded-lg border border-success/20">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-success mr-2" viewBox="0 0 20 20" fill="currentColor">
-                                <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                            </svg>
-                            <span class="text-success font-medium" id="file-name-text"></span>
-                        </div>
+
+                <!-- File Upload -->
+                <div class="form-control w-full max-w-full mb-6">
+                    <label class="label mb-2">
+                        <span class="label-text">Файл Excel</span>
+                    </label>
+                    <div class="flex items-center justify-center w-full">
+                        <label for="file_upload" class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed rounded-lg cursor-pointer bg-base-200 hover:bg-base-300 transition-colors">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                                <svg class="w-8 h-8 mb-4 text-base-content/60" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                                </svg>
+                                <p class="mb-2 text-sm text-base-content/60">
+                                    <span class="font-semibold">Выберите файл</span> или перетащите его сюда
+                                </p>
+                                <p class="text-xs text-base-content/60">Формат .xlsx или .xls</p>
+                            </div>
+                            <input id="file_upload" name="file_upload" type="file" class="hidden" accept=".xlsx, .xls" required />
+                        </label>
                     </div>
-                </div>
-                
-                <!-- File format hint with tooltip -->
-                <div class="mt-3 mb-10 text-sm text-gray-600">
-                    Ожидаемый формат файла: 2 колонки с заголовками
-                    <div class="tooltip tooltip-top tooltip-info">
-                        <div class="tooltip-content">
-                            <div>
-                                <table class="table table-compact w-full text-sm">
-                                    <thead>
-                                        <tr>
-                                            <th>Бренд</th>
-                                            <th>Артикул</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td>HYUNDAI/KIA/MOBIS</td>
-                                            <td>223212E000</td>
-                                        </tr>
-                                        <tr>
-                                            <td>NISSAN</td>
-                                            <td>01121s602e</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                    <!-- File name display with better visibility -->
+                    <div id="file-name" class="mt-3">
+                        <div id="file-name-content" class="hidden">
+                            <div class="flex items-center p-3 bg-success/10 rounded-lg border border-success/20">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-success mr-2" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                </svg>
+                                <span class="text-success font-medium" id="file-name-text"></span>
                             </div>
                         </div>
-                        <span class="link link-hover link-primary">"Бренд" и "Артикул"</span>
                     </div>
-                </div>
-                
-            </div>
 
-            <div class="mb-6">
-                <button id="report-submit" type="submit" formnovalidate class="btn btn-success text-white"
-                        aria-busy="false">
-                    <span id="report-spinner" class="hidden" aria-hidden="true">
-                        <span class="loading loading-spinner loading-xs"></span>
-                    </span>
-                    <span id="report-submit-label">Сформировать отчёт</span>
-                </button>
-            </div>
-        </form>
+                    <!-- File format hint with tooltip -->
+                    <div class="mt-3 mb-10 text-sm text-base-content/60">
+                        Ожидаемый формат файла: 2 колонки с заголовками
+                        <div class="tooltip tooltip-top tooltip-info">
+                            <div class="tooltip-content">
+                                <div>
+                                    <table class="table table-compact w-full text-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Бренд</th>
+                                                <th>Артикул</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>HYUNDAI/KIA/MOBIS</td>
+                                                <td>223212E000</td>
+                                            </tr>
+                                            <tr>
+                                                <td>NISSAN</td>
+                                                <td>01121s602e</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <span class="link link-hover link-primary">"Бренд" и "Артикул"</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="mb-6">
+                    <button id="report-submit" type="submit" formnovalidate class="btn btn-success text-white"
+                            aria-busy="false">
+                        <span id="report-spinner" class="hidden" aria-hidden="true">
+                            <span class="loading loading-spinner loading-xs"></span>
+                        </span>
+                        <span id="report-submit-label">Сформировать отчёт</span>
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <!-- No result area needed as we'll redirect to task list -->

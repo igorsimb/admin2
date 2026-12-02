@@ -1,4 +1,8 @@
-static/
+static/*
+!/static/css/
+/static/css/*
+!/static/css/custom.css
+!/static/css/report-card-transitions.css
 # Virtual Environment
 .venv/
 venv/

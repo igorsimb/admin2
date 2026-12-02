@@ -1,0 +1,71 @@
+html {
+    scrollbar-gutter: stable;
+}
+
+/* Only the dashboard and participating report pages opt in. */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+.cross-dock-card {
+    view-transition-name: cross-dock-card;
+}
+
+.cross-dock-heading {
+    view-transition-name: cross-dock-heading;
+}
+
+.emex-upload-card {
+    view-transition-name: emex-upload-card;
+}
+
+.emex-upload-heading {
+    view-transition-name: emex-upload-heading;
+}
+
+.cross-dock-heading,
+.emex-upload-heading {
+    width: fit-content;
+}
+
+::view-transition-group(cross-dock-card),
+::view-transition-group(cross-dock-heading),
+::view-transition-group(emex-upload-card),
+::view-transition-group(emex-upload-heading) {
+    animation-duration: 600ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Fade the surrounding page quickly while the card continues moving. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 150ms;
+}
+
+/* Avoid stretching the old links or form throughout the card's resize. */
+::view-transition-old(cross-dock-card),
+::view-transition-new(cross-dock-card),
+::view-transition-old(emex-upload-card),
+::view-transition-new(emex-upload-card) {
+    animation-duration: 150ms;
+}
+
+/* Keep the icon and title at their original size as the card expands. */
+::view-transition-old(cross-dock-heading),
+::view-transition-new(cross-dock-heading),
+::view-transition-old(emex-upload-heading),
+::view-transition-new(emex-upload-heading) {
+    height: 100%;
+    object-fit: none;
+    object-position: left center;
+}
+
+/* Unselected cards fade with the dashboard instead of lingering on their own. */
+::view-transition-old(cross-dock-heading):only-child,
+::view-transition-new(cross-dock-heading):only-child,
+::view-transition-old(emex-upload-heading):only-child,
+::view-transition-new(emex-upload-heading):only-child {
+    animation-duration: 150ms;
+}
