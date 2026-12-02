@@ -1,4 +1,4 @@
-"""Protect original Excel rows, workbook values, and one batch lookup per report."""
+"""Protect normalized output brands and articles, and one batch lookup per report."""
 
 import json
 from types import SimpleNamespace
@@ -11,6 +11,7 @@ from clickhouse_connect.driver.httpclient import HttpClient
 from openpyxl import Workbook, load_workbook
 
 from cross_dock.services.excel_service import process_cross_dock_data, process_cross_dock_data_from_file
+from cross_dock.services.normalization import normalize_brand_sku_pairs
 
 
 @pytest.fixture(autouse=True)
@@ -55,13 +56,13 @@ def test_workbook_preserves_headers_values_types_and_missing_offers(settings, tm
             "Количество 3",
             "Название поставщика 3",
         ),
-        ("BOSCH|001a", "BOSCH", "001a", 90.25, 3, "Supplier C", 100.5, 5, "Supplier A", 120.75, 10, "Supplier B"),
-        ("missing|NA", "missing", "NA", None, None, None, None, None, None, None, None, None),
+        ("BOSCH|001A", "BOSCH", "001A", 90.25, 3, "Supplier C", 100.5, 5, "Supplier A", 120.75, 10, "Supplier B"),
+        ("MISSING|NA", "MISSING", "NA", None, None, None, None, None, None, None, None, None),
     ]
     assert [cell.data_type for cell in sheet[2]] == ["s", "s", "s", "n", "n", "s", "n", "n", "s", "n", "n", "s"]
 
 
-def test_report_fetches_all_pairs_once_before_writing_original_rows(settings, tmp_path):
+def test_report_fetches_all_pairs_once_before_writing_rows(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     input_path = tmp_path / "input.xlsx"
     pd.DataFrame(
@@ -108,24 +109,27 @@ def test_report_fetches_all_pairs_once_before_writing_original_rows(settings, tm
     ]
     rows = list(load_workbook(output).active.values)
     assert rows[1:] == [
-        (" BOSCH | AB123 ", " BOSCH ", " AB123 ", 100, 5, "Supplier A", None, None, None, None, None, None),
+        ("BOSCH|AB123", "BOSCH", "AB123", 100, 5, "Supplier A", None, None, None, None, None, None),
         ("VAG|001", "VAG", "001", 50.5, 2, "Supplier B", None, None, None, None, None, None),
-        (" BOSCH | AB123 ", " BOSCH ", " AB123 ", 100, 5, "Supplier A", None, None, None, None, None, None),
-        ("missing|none", "missing", "none", None, None, None, None, None, None, None, None, None),
+        ("BOSCH|AB123", "BOSCH", "AB123", 100, 5, "Supplier A", None, None, None, None, None, None),
+        ("MISSING|NONE", "MISSING", "NONE", None, None, None, None, None, None, None, None, None),
     ]
 
 
-def test_aliases_share_one_lookup_without_changing_original_rows(settings, tmp_path, mock_normalization):
+@pytest.mark.parametrize(("alias", "canonical"), [(" hyundai/kia ", "HYUNDAI/KIA/MOBIS"), ("GKN (Loebro)", "GKN")])
+def test_aliases_export_normalized_pairs_preserving_duplicates(
+    settings, tmp_path, mock_normalization, alias, canonical
+):
     settings.MEDIA_ROOT = tmp_path
     mock_normalization.side_effect = None
-    mock_normalization.return_value = [("HYUNDAI/KIA/MOBIS", "001A")] * 3
+    mock_normalization.return_value = [(canonical, "001A")] * 3
     data = [
-        {"Бренд": " hyundai/kia ", "Артикул": "001a"},
-        {"Бренд": "Hyundai/Kia/Mobis", "Артикул": "001A"},
-        {"Бренд": " hyundai/kia ", "Артикул": "001a"},
+        {"Бренд": alias, "Артикул": "001a"},
+        {"Бренд": canonical, "Артикул": "001A"},
+        {"Бренд": alias, "Артикул": "001a"},
     ]
     offers = pd.DataFrame(
-        [(100, 5, "Supplier A", "HYUNDAI/KIA/MOBIS", "001A")],
+        [(100, 5, "Supplier A", canonical, "001A")],
         columns=["price", "quantity", "supplier_name", "brand", "sku"],
     )
     with mock.patch("cross_dock.services.excel_service.query_cross_dock_offers", return_value=offers) as mock_query:
@@ -133,17 +137,50 @@ def test_aliases_share_one_lookup_without_changing_original_rows(settings, tmp_p
 
     mock_normalization.assert_called_once_with(
         [
-            (" hyundai/kia ", "001a"),
-            ("Hyundai/Kia/Mobis", "001A"),
-            (" hyundai/kia ", "001a"),
+            (alias, "001a"),
+            (canonical, "001A"),
+            (alias, "001a"),
         ]
     )
-    mock_query.assert_called_once_with([("HYUNDAI/KIA/MOBIS", "001A")], "ОПТ-2")
+    mock_query.assert_called_once_with([(canonical, "001A")], "ОПТ-2")
     rows = list(load_workbook(tmp_path / "exports" / url.rsplit("/", 1)[-1]).active.values)
     assert len(rows) == 4
-    for row, original in zip(rows[1:], data, strict=True):
-        assert row[1:3] == (original["Бренд"], original["Артикул"])
+    for row in rows[1:]:
+        assert row[:3] == (f"{canonical}|001A", canonical, "001A")
         assert row[3:] == (100, 5, "Supplier A", None, None, None, None, None, None)
+
+
+def test_article_normalization_is_used_for_lookup_and_export(settings, tmp_path, mock_normalization):
+    settings.MEDIA_ROOT = tmp_path
+    mock_normalization.side_effect = normalize_brand_sku_pairs
+    data = [
+        {"Бренд": "GKN (Loebro)", "Артикул": article}
+        for article in [" 00-ab.12_/c ", "00AB12C", "236д-1003/009", " -_/."]
+    ]
+    offers = pd.DataFrame(
+        [(100, 5, "Supplier A", "GKN", "00AB12C")],
+        columns=["price", "quantity", "supplier_name", "brand", "sku"],
+    )
+    with (
+        mock.patch("cross_dock.services.normalization.get_clickhouse_client") as mock_get,
+        mock.patch("cross_dock.services.excel_service.query_cross_dock_offers", return_value=offers) as mock_query,
+    ):
+        mock_get.return_value.__enter__.return_value.query.side_effect = [
+            SimpleNamespace(result_rows=[("GKN (LOEBRO)", 1)]),
+            SimpleNamespace(result_rows=[(1, "GKN")]),
+        ]
+        _, url = process_cross_dock_data(data, "ОПТ-2")
+
+    mock_query.assert_called_once_with([("GKN", ""), ("GKN", "00AB12C"), ("GKN", "236Д1003009")], "ОПТ-2")
+    rows = list(load_workbook(tmp_path / "exports" / url.rsplit("/", 1)[-1]).active.values)
+    assert [row[:3] for row in rows[1:]] == [
+        ("GKN|00AB12C", "GKN", "00AB12C"),
+        ("GKN|00AB12C", "GKN", "00AB12C"),
+        ("GKN|236Д1003009", "GKN", "236Д1003009"),
+        ("GKN|", "GKN", None),
+    ]
+    assert rows[1][3:] == rows[2][3:] == (100, 5, "Supplier A", None, None, None, None, None, None)
+    assert rows[3][3:] == rows[4][3:] == (None,) * 9
 
 
 @pytest.mark.parametrize("failure", ["query", "input", "cell"])

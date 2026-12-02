@@ -1,7 +1,8 @@
 """Read cross-dock input files and export up to three supplier offers per row.
 
 Reports fail on query or export errors so incomplete output is not presented as a
-successful report. Offers are fetched together before the original rows are written.
+successful report. Output rows use normalized brands and articles while preserving
+input row order and duplicates.
 """
 
 import logging
@@ -71,8 +72,8 @@ def process_cross_dock_data(
     for col_num, header in enumerate(headers, start=1):
         result_sheet.cell(row=1, column=col_num, value=header)
 
-    for row_num, (original, normalized) in enumerate(zip(original_pairs, normalized_pairs, strict=True), start=2):
-        brand, article = original
+    for row_num, normalized in enumerate(normalized_pairs, start=2):
+        brand, article = normalized
         result_sheet.cell(row=row_num, column=1, value=f"{brand}|{article}")
         result_sheet.cell(row=row_num, column=2, value=brand)
         result_sheet.cell(row=row_num, column=3, value=article)

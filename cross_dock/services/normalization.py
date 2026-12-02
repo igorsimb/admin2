@@ -3,16 +3,18 @@
 The source and RMV already store canonical uppercase values. Resolve input aliases
 through dif.zap_brand_cross and dif.unique_brands, as in admin_flask. Unknown brands
 fall back to uppercase; database failures and conflicting mappings fail the report.
+Articles keep only English and Russian letters and digits 0-9 after conversion to uppercase.
 """
 
+import re
 from collections import defaultdict
 
 from common.utils.clickhouse import get_clickhouse_client
 
 
 def normalize_brand_sku_pairs(pairs: list[tuple[str, str]]) -> list[tuple[str, str]]:
-    """Preserve input order and duplicates while resolving brands and uppercasing SKUs."""
-    cleaned = [(brand.strip().upper(), sku.strip().upper()) for brand, sku in pairs]
+    """Resolve brands and clean articles while preserving input order and duplicates."""
+    cleaned = [(brand.strip().upper(), re.sub(r"[^0-9A-ZА-ЯЁ]+", "", sku.upper())) for brand, sku in pairs]  # noqa: RUF001
     brands = sorted({brand for brand, sku in cleaned if brand and sku})
     if not brands:
         return cleaned

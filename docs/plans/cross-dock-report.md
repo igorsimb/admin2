@@ -90,7 +90,10 @@ input for unknown brands. Missing canonical records, empty canonical names, conf
 failures fail the report.
 
 Normalization preserves the number and order of input rows. Equivalent aliases and duplicate pairs share one lookup,
-but every original row remains in the workbook. Displayed brand/article values retain their original spelling and spaces.
+but every input row remains in the workbook. Both `Бренд` and the brand portion of `SKU` use the normalized brand
+(for example, `GKN (Loebro)` becomes `GKN` when mapped in the dictionary). Articles are converted to uppercase,
+then keep only `0-9`, `A-Z`, `А-Я`, and `Ё`; all other characters are removed.
+The normalized article is used for offer lookup and in both `Артикул` and `SKU`. Leading zeros are retained.
 
 The workbook has one default sheet and these 12 columns:
 

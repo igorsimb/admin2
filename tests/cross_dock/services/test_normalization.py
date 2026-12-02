@@ -43,6 +43,27 @@ def test_unknown_cyrillic_brand_and_sku_fall_back_to_unicode_uppercase(mock_clie
     assert mock_client.query.call_count == 1
 
 
+@pytest.mark.parametrize(
+    ("article", "expected"),
+    [
+        (" 00-ab.12_/c\\d ", "00AB12CD"),
+        ("236д-1003/009", "236Д1003009"),
+        ("ё-ж/я_001ab", "ЁЖЯ001AB"),
+        ("é中αії١²ab-я09", "ABЯ09"),  # noqa: RUF001
+        ("a\tb\nc\u00a01", "ABC1"),
+        ("(ab)+#№@!🙂12", "AB12"),
+        ("00123", "00123"),
+        (" -_/.", ""),
+    ],
+)
+def test_articles_keep_only_uppercase_latin_russian_and_ascii_digits(mock_client, article, expected):
+    mock_client.query.return_value = SimpleNamespace(result_rows=[])
+
+    assert normalize_brand_sku_pairs([("BOSCH", article)]) == [("BOSCH", expected)]
+    if not expected:
+        mock_client.query.assert_not_called()
+
+
 def test_space_insensitive_alias_matching_prefers_exact_match(mock_client):
     mock_client.query.side_effect = [
         SimpleNamespace(result_rows=[("A B", 1), ("AB", 2), ("LAND ROVER", 3)]),

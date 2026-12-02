@@ -134,7 +134,7 @@ def test_report_keeps_last_snapshot_until_refresh_then_reflects_replacements_and
     assert_offers("BOSCH", "A", [])
 
 
-def test_report_preserves_aliases_duplicates_and_unicode(snapshot_client, settings, tmp_path):
+def test_report_normalizes_pairs_preserving_duplicates_and_unicode(snapshot_client, settings, tmp_path):
     client = snapshot_client
     settings.MEDIA_ROOT = tmp_path
     client.query("INSERT INTO sup_stat.sup_list VALUES (1,'Supplier',['Group'])")
@@ -154,11 +154,11 @@ def test_report_preserves_aliases_duplicates_and_unicode(snapshot_client, settin
     _, url = process_cross_dock_data(data, "Group")
     rows = list(load_workbook(tmp_path / "exports" / url.rsplit("/", 1)[-1]).active.values)
     assert rows[1:] == [
-        (" hyundai/kia |001a", " hyundai/kia ", "001a", 100, 5, "Supplier", None, None, None, None, None, None),
-        ("Hyundai/Kia/Mobis|001A", "Hyundai/Kia/Mobis", "001A", 100, 5, "Supplier", None, None, None, None, None, None),
-        (" hyundai/kia |001a", " hyundai/kia ", "001a", 100, 5, "Supplier", None, None, None, None, None, None),
-        ("ямз|236д1003009", "ямз", "236д1003009", 50, 2, "Supplier", None, None, None, None, None, None),
-        ("unknown|missing", "unknown", "missing", None, None, None, None, None, None, None, None, None),
+        ("HYUNDAI/KIA/MOBIS|001A", "HYUNDAI/KIA/MOBIS", "001A", 100, 5, "Supplier", None, None, None, None, None, None),
+        ("HYUNDAI/KIA/MOBIS|001A", "HYUNDAI/KIA/MOBIS", "001A", 100, 5, "Supplier", None, None, None, None, None, None),
+        ("HYUNDAI/KIA/MOBIS|001A", "HYUNDAI/KIA/MOBIS", "001A", 100, 5, "Supplier", None, None, None, None, None, None),
+        ("ЯМЗ|236Д1003009", "ЯМЗ", "236Д1003009", 50, 2, "Supplier", None, None, None, None, None, None),
+        ("UNKNOWN|MISSING", "UNKNOWN", "MISSING", None, None, None, None, None, None, None, None, None),
     ]
 
 

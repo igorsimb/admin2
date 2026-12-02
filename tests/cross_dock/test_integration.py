@@ -75,9 +75,9 @@ class TestIntegration:
             for col_num, header in enumerate(headers, start=1):
                 assert sheet.cell(row=1, column=col_num).value == header
 
-            assert sheet.cell(row=2, column=1).value == "HYUNDAI/KIA/MOBIS|223112e100"
+            assert sheet.cell(row=2, column=1).value == "HYUNDAI/KIA/MOBIS|223112E100"
             assert sheet.cell(row=2, column=2).value == "HYUNDAI/KIA/MOBIS"
-            assert sheet.cell(row=2, column=3).value == "223112e100"
+            assert sheet.cell(row=2, column=3).value == "223112E100"
             assert sheet.cell(row=2, column=4).value == 100.50
             assert sheet.cell(row=2, column=5).value == 5
             assert sheet.cell(row=2, column=6).value == "Supplier A"
